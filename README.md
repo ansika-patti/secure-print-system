@@ -1,2 +1,5 @@
-# Secure-Print
-Secure print system with shopkeeper approval and real-time status tracking
+# Secure Print System 🚧
+
+QR-based printing system where customers upload PDFs by scanning a QR code and shopkeepers approve print jobs.
+
+Status: Ongoing Development
