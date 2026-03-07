@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+
+<h2>Shopkeeper Login</h2>
+
+Enter Printer ID:
+
+<input id="printerId">
+
+<button onclick="login()">Login</button>
+
+<script>
+
+function login(){
+
+const printer = document.getElementById("printerId").value
+
+window.location =
+"shopkeeper.html?printer=" + printer
+
+}
+
+</script>
+
+</body>
+</html>

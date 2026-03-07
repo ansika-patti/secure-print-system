@@ -1,0 +1,12 @@
+{
+  "PRN001": {
+    "shop": "shop",
+    "printerName": "printer1",
+    "ratePerPage": 4
+  },
+  "PRN0010": {
+    "shop": "shopsy",
+    "printerName": "printer10",
+    "ratePerPage": 4
+  }
+}

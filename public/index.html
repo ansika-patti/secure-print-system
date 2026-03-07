@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Smart Print</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+text-align:center;
+padding:30px;
+background:#f4f4f4;
+}
+
+button{
+padding:8px 15px;
+margin-top:10px;
+}
+
+#addBtn{
+display:none;
+font-size:24px;
+padding:5px 12px;
+}
+
+#fileList{
+margin-top:20px;
+}
+
+.fileCard{
+
+background:white;
+padding:8px 10px;
+margin:6px auto;
+border-radius:6px;
+width:320px;
+
+display:flex;
+align-items:center;
+
+gap:4px;   /* smaller gap */
+
+box-shadow:0 2px 5px rgba(0,0,0,0.2);
+
+}
+
+.fileName{
+
+flex-grow:1;
+text-align:left;
+font-size:15px;
+
+}
+
+.openIcon{
+
+cursor:pointer;
+margin-left:6px;
+
+}
+
+.deleteIcon{
+
+cursor:pointer;
+margin-left:6px;
+
+}
+
+.deleteIcon svg{
+
+width:26px;
+height:26px;
+
+}
+
+.openIcon svg{
+
+width:20px;
+height:20px;
+
+}
+
+.statusBox{
+
+margin-top:20px;
+
+padding:10px;
+
+background:white;
+
+border-radius:6px;
+
+box-shadow:0 2px 5px rgba(0,0,0,0.2);
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>Upload Document</h2>
+
+<p id="cost"></p>
+
+<input type="file" id="fileInput" accept="application/pdf"
+onchange="firstFileUploaded()">
+
+<br>
+
+<div id="fileList"></div>
+
+<button id="addBtn" onclick="addFile()">+</button>
+
+<p id="totalPages"></p>
+<p id="totalCost"></p>
+
+<button id="printBtn" onclick="sendPrint()" style="display:none">
+Print
+</button>
+
+<div class="statusBox">
+
+<div>
+Token: <span id="token">Not generated</span>
+</div>
+
+<div>
+Status: <span id="status">Waiting for upload</span>
+</div>
+
+</div>
+
+<script>
+
+const BASE_URL =
+"https://submedian-unbribably-gena.ngrok-free.dev"
+
+const params = new URLSearchParams(window.location.search)
+
+const printer = params.get("printer")
+
+let costPerPage = 0
+let files = []
+let totalPages = 0
+let locked = false
+let jobId
+
+async function init(){
+
+const res = await fetch(BASE_URL + "/printer/" + printer)
+
+const data = await res.json()
+
+costPerPage = data.ratePerPage
+
+document.getElementById("cost").innerText =
+"Cost per page: ₹" + costPerPage
+
+}
+
+/* FIRST FILE */
+
+async function firstFileUploaded(){
+
+if(locked) return
+
+const file =
+document.getElementById("fileInput").files[0]
+
+files.push(file)
+
+document.getElementById("fileInput").style.display="none"
+
+document.getElementById("addBtn").style.display="inline"
+
+renderFiles()
+
+await calculatePages()
+
+}
+
+/* ADD FILE */
+
+function addFile(){
+
+if(locked) return
+
+const input = document.createElement("input")
+
+input.type="file"
+input.accept="application/pdf"
+
+input.onchange = async function(){
+
+files.push(this.files[0])
+
+renderFiles()
+
+await calculatePages()
+
+}
+
+input.click()
+
+}
+
+/* RENDER FILE LIST */
+
+function renderFiles(){
+
+const div = document.getElementById("fileList")
+
+div.innerHTML=""
+
+files.forEach((file,index)=>{
+
+const url = URL.createObjectURL(file)
+
+div.innerHTML += `
+
+<div class="fileCard">
+
+<span class="fileName">
+${file.name}
+</span>
+
+<span class="openIcon"
+onclick="window.open('${url}','_blank')">
+
+<svg width="20" height="20" viewBox="0 0 24 24" fill="#1e88e5">
+<path d="M6 2h9l5 5v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
+</svg>
+
+</span>
+
+<span class="deleteIcon"
+onclick="removeFile(${index})">
+
+<svg width="20" height="20" viewBox="0 0 24 24" fill="#e53935">
+<path d="M3 6h18"/>
+<path d="M8 6V4h8v2"/>
+<path d="M19 6l-1 14H6L5 6"/>
+</svg>
+
+</span>
+
+</div>
+
+`
+
+})
+
+}
+
+/* DELETE FILE */
+
+async function removeFile(index){
+
+if(locked) return
+
+files.splice(index,1)
+
+renderFiles()
+
+await calculatePages()
+
+}
+
+/* CALCULATE PAGES */
+
+async function calculatePages(){
+
+totalPages = 0
+
+for(let file of files){
+
+const reader = new FileReader()
+
+const pages = await new Promise(resolve=>{
+
+reader.onload = async function(){
+
+const typedarray = new Uint8Array(this.result)
+
+const pdf =
+await pdfjsLib.getDocument(typedarray).promise
+
+resolve(pdf.numPages)
+
+}
+
+reader.readAsArrayBuffer(file)
+
+})
+
+totalPages += pages
+
+}
+
+document.getElementById("totalPages").innerText =
+"Total Pages: " + totalPages
+
+const totalCost = totalPages * costPerPage
+
+document.getElementById("totalCost").innerText =
+"Total Cost: ₹" + totalCost
+
+if(files.length > 0)
+document.getElementById("printBtn").style.display="inline"
+
+}
+
+/* PRINT */
+
+async function sendPrint(){
+
+locked = true
+
+document.getElementById("status").innerText =
+"Waiting for shopkeeper approval"
+
+document.getElementById("addBtn").style.display="none"
+
+document.getElementById("printBtn").disabled = true
+
+const res = await fetch(BASE_URL + "/print/" + Date.now(),{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+printerId:printer,
+pages:totalPages
+})
+
+})
+
+const data = await res.json()
+
+jobId = data.jobId
+
+document.getElementById("token").innerText = data.token
+
+document.getElementById("status").innerText =
+"Waiting for shopkeeper approval"
+
+checkStatus()
+
+}
+
+/* CHECK STATUS */
+
+async function checkStatus(){
+
+const res = await fetch(BASE_URL + "/status/" + jobId)
+
+const data = await res.json()
+
+if(data.status==="APPROVED"){
+
+document.getElementById("status").innerText =
+"Printing approved"
+
+}
+
+else if(data.status==="DENIED"){
+
+document.getElementById("status").innerText =
+"Print denied"
+
+}
+
+else{
+
+document.getElementById("status").innerText =
+"Waiting for shopkeeper approval"
+
+setTimeout(checkStatus,3000)
+
+}
+
+}
+
+init()
+
+</script>
+
+</body>
+
+</html>

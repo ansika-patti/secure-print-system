@@ -1,0 +1,40 @@
+<h2>Register Printer</h2>
+
+<input id="shop" placeholder="Shop name">
+<input id="printerId" placeholder="Printer ID">
+<input id="printerName" placeholder="Printer name">
+<input id="rate" placeholder="Cost per page">
+
+<button onclick="registerPrinter()">Register</button>
+
+<h3>Printer QR</h3>
+<img id="qrImage" width="200">
+
+<script>
+
+async function registerPrinter(){
+
+const res=await fetch("/registerPrinter",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+shop:shop.value,
+printerId:printerId.value,
+printerName:printerName.value,
+rate:rate.value
+})
+
+})
+
+const data=await res.json()
+
+qrImage.src=data.qr
+
+}
+
+</script>
