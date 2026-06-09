@@ -180,5 +180,3 @@ The goal of this project is to create a **secure and efficient document printing
 ## 👨‍💻 Author
 
 Developed by **Ansika Patti**
-
-Project Status: **🚧 Ongoing Development**
